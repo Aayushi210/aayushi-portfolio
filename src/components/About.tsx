@@ -27,21 +27,28 @@ export default function About() {
       <div className="wrap about-grid">
         <motion.div
           ref={portraitRef}
-          className="portrait"
+          className="portrait-wrap"
           style={{ rotate, y: py }}
-          initial={{ clipPath: 'inset(100% 0% 0% 0% round 200px 200px 24px 24px)' }}
-          whileInView={{ clipPath: 'inset(0% 0% 0% 0% round 200px 200px 24px 24px)' }}
+          initial="hidden"
+          whileInView="shown"
           viewport={{ once: true, amount: 0.3 }}
-          transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1] }}
         >
-          {person.photo ? (
-            <img src={`${import.meta.env.BASE_URL}${person.photo}`} alt={`${person.firstName} ${person.lastName}`} />
-          ) : (
-            <span className="initials" aria-hidden>
-              {person.firstName[0]}
-              {person.lastName[0]}
-            </span>
-          )}
+          <motion.div
+            className="portrait"
+            variants={{
+              hidden: { clipPath: 'inset(100% 0% 0% 0% round 200px 200px 24px 24px)' },
+              shown: { clipPath: 'inset(0% 0% 0% 0% round 200px 200px 24px 24px)', transition: { duration: 1.4, ease: [0.16, 1, 0.3, 1] } },
+            }}
+          >
+            {person.photo ? (
+              <img src={`${import.meta.env.BASE_URL}${person.photo}`} alt={`${person.firstName} ${person.lastName}`} />
+            ) : (
+              <span className="initials" aria-hidden>
+                {person.firstName[0]}
+                {person.lastName[0]}
+              </span>
+            )}
+          </motion.div>
         </motion.div>
         <div>
           <h2 id="about-title" className="kicker">

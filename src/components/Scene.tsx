@@ -8,17 +8,17 @@ import { scrollState } from '../lib/scroll'
 type Pose = { pos: [number, number, number]; scale: number; spin: number; spread: number }
 const POSES: Pose[] = [
   { pos: [1.85, 0.05, 0], scale: 1.0, spin: 1, spread: 1 }, // hero
-  { pos: [-2.7, -0.35, -1.6], scale: 1.3, spin: 0.6, spread: 1.25 }, // about
+  { pos: [-3.1, -0.6, -2.4], scale: 1.15, spin: 0.6, spread: 1.2 }, // about
   { pos: [0, 0.1, -3.4], scale: 1.9, spin: 1.6, spread: 2.1 }, // skills
   { pos: [2.9, 1.35, -2.6], scale: 0.75, spin: 0.8, spread: 0.9 }, // work
   { pos: [-2.4, 0.9, -1.4], scale: 0.9, spin: 1.0, spread: 1.1 }, // credentials
-  { pos: [0, -0.05, -0.6], scale: 1.2, spin: 1.2, spread: 1.4 }, // contact
+  { pos: [2.7, 1.0, -2.2], scale: 1.05, spin: 1.2, spread: 1.3 }, // contact
 ]
 
 const tmpA = new THREE.Vector3()
 const tmpB = new THREE.Vector3()
 
-function samplePose(section: number, mobile: boolean) {
+function samplePose(section: number, mobile: boolean, aspect = 0.5) {
   const i = Math.min(POSES.length - 1, Math.floor(section))
   const j = Math.min(POSES.length - 1, i + 1)
   const raw = section - i
@@ -29,14 +29,25 @@ function samplePose(section: number, mobile: boolean) {
   tmpA.set(...a.pos)
   tmpB.set(...b.pos)
   tmpA.lerp(tmpB, t)
+  let mScale = 1
+  let mAway = 0
   if (mobile) {
-    tmpA.x *= 0.28
-    tmpA.y = tmpA.y * 0.5 + (section < 0.5 ? 1.15 : 0)
-    tmpA.z -= 1.2
+    // On phones the ring rests in a top corner after the opening screen,
+    // small and set back, so it never sits behind the text.
+    const away = Math.min(1, Math.max(0, (section - 0.35) / 0.4))
+    const side = section < 1.5 || (section >= 2.5 && section < 3.5) || section >= 4.5 ? 1 : -1
+    const hx = tmpA.x * 0.28
+    const hy = tmpA.y * 0.5 + 1.45
+    tmpA.set(
+      THREE.MathUtils.lerp(hx, side * (1.05 + Math.max(0, aspect - 0.46) * 2.2), away),
+      THREE.MathUtils.lerp(hy, 2.05, away),
+      THREE.MathUtils.lerp(tmpA.z - 1.2, -3.2, away),
+    )
+    mAway = away
   }
   return {
     pos: tmpA,
-    scale: THREE.MathUtils.lerp(a.scale, b.scale, t),
+    scale: THREE.MathUtils.lerp(THREE.MathUtils.lerp(a.scale, b.scale, t) * mScale, 0.62, mAway),
     spin: THREE.MathUtils.lerp(a.spin, b.spin, t),
     spread: THREE.MathUtils.lerp(a.spread, b.spread, t),
   }
@@ -59,7 +70,7 @@ function Backdrop() {
           void main() {
             vec2 uv = vUv;
             vec3 navyDeep = vec3(0.027, 0.055, 0.153);
-            vec3 navy = vec3(0.063, 0.118, 0.290);
+            vec3 navy = vec3(0.055, 0.106, 0.270);
             vec3 coral = vec3(1.0, 0.42, 0.357);
             vec3 blue = vec3(0.24, 0.38, 0.85);
             vec3 col = mix(navyDeep, navy, smoothstep(0.0, 1.0, uv.y * 0.9 + 0.05));
@@ -67,9 +78,9 @@ function Backdrop() {
             vec2 c1 = vec2(0.72 + 0.08 * sin(t * 1.3), 0.62 + 0.06 * cos(t) - uScroll * 0.04);
             vec2 c2 = vec2(0.22 + 0.06 * cos(t * 0.9), 0.30 + 0.07 * sin(t * 1.1) + uScroll * 0.03);
             vec2 c3 = vec2(0.50 + 0.10 * sin(t * 0.7), 0.88);
-            col += coral * blob(uv, c1, 0.42) * 0.55;
-            col += coral * blob(uv, c2, 0.30) * 0.22;
-            col += blue * blob(uv, c3, 0.45) * 0.35;
+            col += coral * blob(uv, c1, 0.30) * 0.30;
+            col += coral * blob(uv, c2, 0.22) * 0.12;
+            col += blue * blob(uv, c3, 0.50) * 0.22;
             // faint vignette
             float v = smoothstep(1.1, 0.35, length(uv - 0.5));
             col *= mix(0.72, 1.0, v);
@@ -142,14 +153,14 @@ function Ring({ lite, still }: { lite: boolean; still: boolean }) {
   const holder = useRef<THREE.Group>(null)
   const spinner = useRef<THREE.Group>(null)
   const size = useThree((s) => s.size)
-  const mobile = size.width < 760
+  const mobile = size.width < 760 || size.width / size.height < 0.85
   const spinAcc = useRef(0)
 
   useFrame((state, delta) => {
     const g = holder.current
     const s = spinner.current
     if (!g || !s) return
-    const pose = samplePose(scrollState.section, mobile)
+    const pose = samplePose(scrollState.section, mobile, size.width / size.height)
     const k = still ? 1 : 1 - Math.pow(0.0015, delta)
     g.position.lerp(pose.pos, k)
     const sc = THREE.MathUtils.lerp(g.scale.x, pose.scale * (mobile ? 0.8 : 1), k)
@@ -207,7 +218,7 @@ function Ring({ lite, still }: { lite: boolean; still: boolean }) {
               backsideThickness={0.4}
               color="#fff1ee"
               attenuationColor="#ff9384"
-              attenuationDistance={3}
+              attenuationDistance={5}
             />
           )}
         </mesh>

@@ -1,4 +1,6 @@
-import { motion } from 'framer-motion'
+import { motion, type Variants } from 'framer-motion'
+
+const ease = [0.16, 1, 0.3, 1] as const
 
 /** Reveals each line from behind a mask, one after another. */
 export default function MaskText({
@@ -16,26 +18,25 @@ export default function MaskText({
   inView?: boolean
   lineClassName?: (i: number) => string | undefined
 }) {
+  const line: Variants = {
+    hidden: { y: '110%', rotate: 3 },
+    shown: (i: number) => ({ y: '0%', rotate: 0, transition: { duration: 1.1, ease, delay: delay + i * stagger } }),
+  }
+  // The observer sits on the outer wrapper: the lines themselves start
+  // hidden behind their masks, so they never count as "in view".
   return (
-    <>
-      {lines.map((line, i) => {
-        const anim = { y: '0%', rotate: 0 }
-        const init = { y: '110%', rotate: 3 }
-        const transition = { duration: 1.1, ease: [0.16, 1, 0.3, 1] as const, delay: delay + i * stagger }
-        return (
-          <span className={`mask-line ${lineClassName?.(i) ?? ''}`} key={i}>
-            {inView ? (
-              <motion.span initial={init} whileInView={anim} viewport={{ once: true, amount: 0.6 }} transition={transition}>
-                {line}
-              </motion.span>
-            ) : (
-              <motion.span initial={init} animate={play ? anim : init} transition={transition}>
-                {line}
-              </motion.span>
-            )}
-          </span>
-        )
-      })}
-    </>
+    <motion.span
+      style={{ display: 'block' }}
+      initial="hidden"
+      {...(inView ? { whileInView: 'shown', viewport: { once: true, amount: 0.5 } } : { animate: play ? 'shown' : 'hidden' })}
+    >
+      {lines.map((l, i) => (
+        <span className={`mask-line ${lineClassName?.(i) ?? ''}`} key={i}>
+          <motion.span variants={line} custom={i}>
+            {l}
+          </motion.span>
+        </span>
+      ))}
+    </motion.span>
   )
 }

@@ -290,6 +290,7 @@ main {
 
 /* ---------- hero ---------- */
 .hero {
+  position: relative;
   min-height: 100svh;
   display: flex;
   align-items: flex-end;
@@ -411,9 +412,12 @@ main {
   gap: clamp(2rem, 6vw, 6rem);
   align-items: start;
 }
-.portrait {
+.portrait-wrap {
   position: sticky;
   top: 18vh;
+  max-width: 340px;
+}
+.portrait {
   aspect-ratio: 4 / 5;
   max-width: 340px;
   border-radius: 200px 200px 24px 24px;
@@ -973,7 +977,7 @@ main {
   .about-grid {
     grid-template-columns: 1fr;
   }
-  .portrait {
+  .portrait-wrap {
     position: relative;
     top: 0;
     max-width: 220px;
